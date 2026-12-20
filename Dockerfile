@@ -1,6 +1,6 @@
 # CENG413 Term Project - TrackFlow
 # Pinned base image, dependencies before source, non-root user, healthcheck.
-FROM python:3.12.8-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
