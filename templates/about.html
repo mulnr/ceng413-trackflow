@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Team — TrackFlow{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:20px auto;">
+  <div class="row-inline" style="justify-content:space-between;margin-bottom:14px;">
+    <div>
+      <h1>About Our Team</h1>
+      <div class="muted">CENG413 Software Quality Standards — Requirements, Sprints &amp; Tests Tracker</div>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/">&larr; Back to App</a>
+  </div>
+  <div class="grid-2">
+    {% for m in members %}
+    <div class="stat">
+      <div style="font-weight:700;font-size:16px;">{{ m.name }}</div>
+      <div class="muted" style="font-family:monospace;color:#60a5fa;margin-top:4px;">ID: {{ m.student_id }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

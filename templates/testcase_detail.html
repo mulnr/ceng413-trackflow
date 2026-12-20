@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}TC-{{ tc.id }} — TrackFlow{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">Projects</a> / <a href="/projects/{{ tc.project_id }}">Project</a> / <a href="/requirements/{{ tc.requirement_id }}">{{ tc.req_code }}</a> / TC-{{ tc.id }}
+</div>
+
+<div class="card">
+  <div class="row-inline" style="justify-content:space-between;">
+    <div>
+      <h1>TC-{{ tc.id }}: {{ tc.title }}</h1>
+      <div class="muted">Linked Requirement: <a href="/requirements/{{ tc.requirement_id }}">{{ tc.req_code }} — {{ tc.req_title }}</a></div>
+      <div class="muted">Preconditions: {{ tc.preconditions or "None" }}</div>
+    </div>
+    <div>
+      <span class="badge b-{{ tc.latest_status }}" style="font-size:14px;padding:6px 12px;">
+        Latest: {{ tc.latest_status.replace('_', ' ') }}
+      </span>
+    </div>
+  </div>
+
+  {% if user.role in ('qa', 'pm') %}
+  <div class="row-inline" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+    <form method="POST" action="/test-cases/{{ tc.id }}/runs" class="row-inline" style="flex:1;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <select name="sprint_id" style="max-width:200px;">
+        <option value="">No Sprint</option>
+        {% for sp in sprints %}<option value="{{ sp.id }}">{{ sp.name }} ({{ sp.state }})</option>{% endfor %}
+      </select>
+      <input type="text" name="notes" placeholder="Run note (optional)">
+      <button type="submit" class="btn-green">&#9654; Start Test Run</button>
+    </form>
+
+    <form method="POST" action="/test-cases/{{ tc.id }}/copy" class="row-inline">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <select name="target_requirement_id" style="max-width:200px;">
+        {% for r in project_reqs %}
+          <option value="{{ r.id }}" {% if r.id == tc.requirement_id %}selected{% endif %}>Copy to {{ r.code }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn-ghost">Copy Test Case</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Ordered Test Steps ({{ steps|length }})</h2>
+  {% if user.role in ('qa', 'pm') %}
+  <form method="POST" action="/test-cases/{{ tc.id }}/steps" style="margin-bottom:14px;">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+    <div class="row-inline">
+      <input type="number" name="step_order" min="1" placeholder="#" style="max-width:70px;">
+      <input type="text" name="action" placeholder="Step action (what QA does)" required>
+      <input type="text" name="expected_result" placeholder="Expected result" required>
+      <button type="submit" class="btn-sm">+ Add Step</button>
+    </div>
+  </form>
+  {% endif %}
+  <table>
+    <thead><tr><th>#</th><th>Action</th><th>Expected Result</th><th></th></tr></thead>
+    <tbody>
+      {% for st in steps %}
+      <tr>
+        <td><strong>{{ st.step_order }}</strong></td>
+        <td>{{ st.action }}</td>
+        <td>{{ st.expected_result }}</td>
+        <td>
+          {% if user.role in ('qa', 'pm') %}
+          <form method="POST" action="/steps/{{ st.id }}/delete" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+            <button type="submit" class="btn-red btn-sm">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No steps added yet. Add at least one step before executing a run.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Execution History ({{ runs|length }})</h2>
+  <table>
+    <thead><tr><th>Run</th><th>Sprint</th><th>Executed By</th><th>Status</th><th>Time</th><th></th></tr></thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td>#{{ r.id }}</td>
+        <td>{{ r.sprint_name or "—" }}</td>
+        <td>{{ r.executor_name }}</td>
+        <td><span class="badge b-{{ r.derived_status }}">{{ r.derived_status.replace('_', ' ') }}</span></td>
+        <td class="muted">{{ r.executed_at }}</td>
+        <td><a class="btn btn-ghost btn-sm" href="/runs/{{ r.id }}">Open Run</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No test runs recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

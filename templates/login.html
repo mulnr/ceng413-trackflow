@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign In — TrackFlow{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:40px auto;">
+  <h1>Sign in to TrackFlow</h1>
+  <p class="muted">Requirements, Sprints &amp; Tests Tracker (CENG413)</p>
+  {% if error %}
+    <div class="badge b-failed" style="display:block;padding:10px;border-radius:8px;margin-bottom:14px;text-transform:none;">{{ error }}</div>
+  {% endif %}
+  <form method="POST" action="/login">
+    <label for="username" class="muted">Username</label>
+    <input id="username" type="text" name="username" placeholder="pm, ba, or qa" required autofocus>
+    <label for="password" class="muted">Password</label>
+    <input id="password" type="password" name="password" placeholder="Enter password" required>
+    <button type="submit" style="width:100%;">Sign In</button>
+  </form>
+  <div class="muted" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+    <strong>Role accounts (see README / env):</strong><br>
+    <code>pm</code> (Manager/PM) · <code>ba</code> (Business Analyst) · <code>qa</code> (QA Analyst)
+  </div>
+</div>
+{% endblock %}

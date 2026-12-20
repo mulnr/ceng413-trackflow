@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ req.code }} — TrackFlow{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">Projects</a> / <a href="/projects/{{ req.project_id }}">{{ req.project_code }}</a> / {{ req.code }}
+</div>
+
+<div class="card">
+  <div class="row-inline" style="justify-content:space-between;">
+    <div>
+      <h1>{{ req.code }}: {{ req.title }}</h1>
+      <div class="muted">Epic: {{ req.epic_title }} · Priority: <span class="badge b-{{ req.priority }}">{{ req.priority }}</span></div>
+    </div>
+    <div>
+      <span class="badge b-{{ req.derived_status }}" style="font-size:14px;padding:6px 12px;">
+        Status: {{ req.derived_status.replace('_', ' ') }}
+      </span>
+    </div>
+  </div>
+  <p style="margin-top:14px;"><strong>Description:</strong> {{ req.description or "—" }}</p>
+  <p><strong>Acceptance Criteria:</strong><br><span class="muted" style="white-space:pre-line;">{{ req.acceptance_criteria or "Not specified yet." }}</span></p>
+  <p class="muted">In Sprints:
+    {% for s in sprints %}
+      <a href="/sprints/{{ s.id }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}
+    {% else %}
+      None yet
+    {% endfor %}
+  </p>
+
+  {% if user.role in ('pm', 'ba') %}
+  <details style="margin-top:14px;">
+    <summary style="cursor:pointer;color:#60a5fa;">Edit / Delete Requirement (PM &amp; BA)</summary>
+    <form method="POST" action="/requirements/{{ req.id }}/edit" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <input type="text" name="title" value="{{ req.title }}" required>
+      <textarea name="description" placeholder="Description">{{ req.description }}</textarea>
+      <textarea name="acceptance_criteria" placeholder="Acceptance criteria">{{ req.acceptance_criteria }}</textarea>
+      <select name="priority" style="max-width:160px;">
+        {% for pr in priorities %}<option value="{{ pr }}" {% if req.priority==pr %}selected{% endif %}>{{ pr }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn-sm">Save Changes</button>
+    </form>
+    <form method="POST" action="/requirements/{{ req.id }}/delete" style="margin-top:10px;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <button type="submit" class="btn-red btn-sm">Delete Requirement</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Linked Test Cases ({{ test_cases|length }})</h2>
+  {% if user.role in ('qa', 'pm') %}
+  <form method="POST" action="/requirements/{{ req.id }}/test-cases" style="margin-bottom:16px;">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+    <div class="row-inline">
+      <input type="text" name="title" placeholder="New test case title..." required>
+      <input type="text" name="preconditions" placeholder="Preconditions (optional)">
+      <button type="submit" class="btn-sm">+ Add Test Case</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <table>
+    <thead><tr><th>ID</th><th>Test Case</th><th>Steps</th><th>Latest Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for tc in test_cases %}
+      <tr>
+        <td>TC-{{ tc.id }}</td>
+        <td><a href="/test-cases/{{ tc.id }}"><strong>{{ tc.title }}</strong></a><div class="muted">{{ tc.preconditions }}</div></td>
+        <td>{{ tc.step_count }} step(s)</td>
+        <td><span class="badge b-{{ tc.latest_status }}">{{ tc.latest_status.replace('_', ' ') }}</span></td>
+        <td>
+          <a class="btn btn-sm" href="/test-cases/{{ tc.id }}">Open / Run</a>
+          {% if user.role in ('qa', 'pm') %}
+          <form method="POST" action="/test-cases/{{ tc.id }}/copy" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+            <button type="submit" class="btn-ghost btn-sm">Copy</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No test cases linked to this requirement yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

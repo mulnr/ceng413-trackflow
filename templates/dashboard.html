@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Projects — TrackFlow{% endblock %}
+{% block content %}
+<div class="row-inline" style="justify-content:space-between;margin-bottom:16px;">
+  <div>
+    <h1 style="margin-bottom:4px;">Projects</h1>
+    <div class="muted">Traceability: Project &rarr; Epic &rarr; Requirement &rarr; Test Case &rarr; Step &rarr; Live Status</div>
+  </div>
+  <div>
+    {% if show_archived %}
+      <a class="btn btn-ghost btn-sm" href="/">Hide Archived</a>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" href="/?show_archived=1">Show Archived</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.role == 'pm' %}
+<div class="card">
+  <h2>Create Project (PM)</h2>
+  <form method="POST" action="/projects">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+    <div class="row-inline" style="margin-bottom:10px;">
+      <input type="text" name="code" placeholder="Key (e.g. CENG)" maxlength="20" required style="max-width:160px;">
+      <input type="text" name="name" placeholder="Project name" maxlength="120" required>
+      <input type="text" name="description" placeholder="Short description (optional)" maxlength="500">
+      <button type="submit">+ Create Project</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  {% for p in projects %}
+  <div class="card">
+    <div class="row-inline" style="justify-content:space-between;">
+      <div>
+        <span class="badge b-medium">{{ p.code }}</span>
+        {% if p.archived %}<span class="badge b-closed">Archived</span>{% endif %}
+      </div>
+      <div class="muted">{{ p.epic_count }} epics · {{ p.sprint_count }} sprints</div>
+    </div>
+    <h2 style="margin:10px 0 6px;"><a href="/projects/{{ p.id }}">{{ p.name }}</a></h2>
+    <p class="muted">{{ p.description or "No description." }}</p>
+    <div class="row-inline" style="margin:12px 0;">
+      <span class="badge b-verified">Verified: {{ p.summary.verified }}</span>
+      <span class="badge b-failed">Failed: {{ p.summary.failed }}</span>
+      <span class="badge b-waiting_for_tests">Waiting: {{ p.summary.waiting }}</span>
+    </div>
+    <div class="row-inline" style="justify-content:space-between;margin-top:12px;">
+      <a class="btn btn-sm" href="/projects/{{ p.id }}">Open Project &rarr;</a>
+      {% if user.role == 'pm' %}
+      <form method="POST" action="/projects/{{ p.id }}/archive" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+        <button type="submit" class="btn-ghost btn-sm">{% if p.archived %}Unarchive{% else %}Archive{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <p class="muted">No projects yet. Sign in as <code>pm</code> to create the first project.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

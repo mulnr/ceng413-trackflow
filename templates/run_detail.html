@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Test Run #{{ run.id }} — TrackFlow{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">Projects</a> / <a href="/requirements/{{ run.requirement_id }}">{{ run.req_code }}</a> / <a href="/test-cases/{{ run.test_case_id }}">TC-{{ run.test_case_id }}</a> / Run #{{ run.id }}
+</div>
+
+<div class="card">
+  <div class="row-inline" style="justify-content:space-between;">
+    <div>
+      <h1>Test Run #{{ run.id }}: {{ run.tc_title }}</h1>
+      <div class="muted">
+        Requirement: <a href="/requirements/{{ run.requirement_id }}">{{ run.req_code }} — {{ run.req_title }}</a>
+        {% if run.sprint_id %} · Sprint: <a href="/sprints/{{ run.sprint_id }}">{{ run.sprint_name }}</a>{% endif %}
+        · Executor: {{ run.executor_name }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="margin-bottom:6px;">
+        Test Status: <span class="badge b-{{ run.derived_status }}">{{ run.derived_status.replace('_', ' ') }}</span>
+      </div>
+      <div>
+        Live Requirement Status: <span class="badge b-{{ req_status }}">{{ req_status.replace('_', ' ') }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Step Execution</h2>
+  <table>
+    <thead><tr><th>#</th><th>Action &amp; Expected Result</th><th>Current Result</th><th>Update Step &amp; Evidence Note</th></tr></thead>
+    <tbody>
+      {% for st in step_results %}
+      <tr>
+        <td><strong>{{ st.step_order }}</strong></td>
+        <td>
+          <div><strong>Action:</strong> {{ st.action }}</div>
+          <div class="muted"><strong>Expected:</strong> {{ st.expected_result }}</div>
+        </td>
+        <td>
+          <span class="badge b-{{ st.result }}">{{ st.result.replace('_', ' ') }}</span>
+          {% if st.evidence_note %}<div class="muted" style="margin-top:4px;">Note: {{ st.evidence_note }}</div>{% endif %}
+        </td>
+        <td>
+          {% if user.role in ('qa', 'pm') %}
+          <form method="POST" action="/runs/{{ run.id }}/steps/{{ st.id }}" class="row-inline">
+            <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+            <select name="result" style="max-width:120px;">
+              {% for vr in valid_results %}<option value="{{ vr }}" {% if st.result == vr %}selected{% endif %}>{{ vr }}</option>{% endfor %}
+            </select>
+            <input type="text" name="evidence_note" value="{{ st.evidence_note }}" placeholder="Evidence / bug note...">
+            <button type="submit" class="btn-sm">Save</button>
+          </form>
+          {% else %}
+          <span class="muted">Read-only (QA/PM executes)</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">This test case has no steps. Add steps to the test case first.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

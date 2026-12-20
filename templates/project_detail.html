@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — TrackFlow{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="/">Projects</a> / {{ project.code }}</div>
+
+<div class="card">
+  <div class="row-inline" style="justify-content:space-between;">
+    <div>
+      <h1>{{ project.name }} <span class="badge b-medium">{{ project.code }}</span></h1>
+      <p class="muted">{{ project.description or "No description." }}</p>
+    </div>
+    {% if user.role == 'pm' %}
+    <form method="POST" action="/projects/{{ project.id }}/edit" class="row-inline" style="max-width:460px;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <input type="text" name="name" value="{{ project.name }}" required>
+      <input type="text" name="description" value="{{ project.description }}" placeholder="Description">
+      <button type="submit" class="btn-sm">Save Project</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Epics (FR-04) -->
+  <div class="card">
+    <h2>Epics ({{ epics|length }})</h2>
+    {% if user.role == 'pm' %}
+    <form method="POST" action="/projects/{{ project.id }}/epics" style="margin-bottom:14px;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <div class="row-inline">
+        <input type="text" name="title" placeholder="New epic title..." required>
+        <select name="priority" style="max-width:130px;">
+          {% for pr in priorities %}<option value="{{ pr }}" {% if pr=='medium' %}selected{% endif %}>{{ pr }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn-sm">+ Epic</button>
+      </div>
+    </form>
+    {% endif %}
+    <table>
+      <thead><tr><th>Epic</th><th>Priority</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for e in epics %}
+        <tr>
+          <td>{{ e.title }} {% if e.archived %}<span class="badge b-closed">Archived</span>{% endif %}</td>
+          <td><span class="badge b-{{ e.priority }}">{{ e.priority }}</span></td>
+          <td>
+            {% if user.role == 'pm' %}
+            <form method="POST" action="/epics/{{ e.id }}/archive" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+              <button type="submit" class="btn-ghost btn-sm">{% if e.archived %}Restore{% else %}Archive{% endif %}</button>
+            </form>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">No epics yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Sprints (FR-14) -->
+  <div class="card">
+    <h2>Sprints ({{ sprints|length }})</h2>
+    {% if user.role == 'pm' %}
+    <form method="POST" action="/projects/{{ project.id }}/sprints" style="margin-bottom:14px;">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <div class="row-inline">
+        <input type="text" name="name" placeholder="Sprint name (e.g. Sprint 1)" required>
+        <input type="text" name="goal" placeholder="Sprint goal">
+        <button type="submit" class="btn-sm">+ Sprint</button>
+      </div>
+    </form>
+    {% endif %}
+    <table>
+      <thead><tr><th>Sprint</th><th>State</th><th>Live Progress</th></tr></thead>
+      <tbody>
+        {% for s in sprints %}
+        <tr>
+          <td><a href="/sprints/{{ s.id }}"><strong>{{ s.name }}</strong></a><div class="muted">{{ s.goal }}</div></td>
+          <td><span class="badge b-{{ s.state }}">{{ s.state }}</span></td>
+          <td>
+            <span class="badge b-verified">{{ s.summary.verified }}V</span>
+            <span class="badge b-failed">{{ s.summary.failed }}F</span>
+            <span class="badge b-waiting_for_tests">{{ s.summary.waiting }}W</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">No sprints yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Requirements (FR-05 to FR-08) -->
+<div class="card">
+  <h2>Functional Requirements</h2>
+
+  {% if user.role in ('pm', 'ba') and epics %}
+  <form method="POST" action="/projects/{{ project.id }}/requirements" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+    <div class="row-inline" style="margin-bottom:8px;">
+      <select name="epic_id" required style="max-width:200px;">
+        {% for e in epics %}{% if not e.archived %}<option value="{{ e.id }}">{{ e.title }}</option>{% endif %}{% endfor %}
+      </select>
+      <input type="text" name="code" placeholder="Code (e.g. REQ-01)" required style="max-width:150px;">
+      <input type="text" name="title" placeholder="Requirement title" required>
+      <select name="priority" style="max-width:130px;">
+        {% for pr in priorities %}<option value="{{ pr }}" {% if pr=='medium' %}selected{% endif %}>{{ pr }}</option>{% endfor %}
+      </select>
+    </div>
+    <textarea name="acceptance_criteria" placeholder="Acceptance criteria (Given / When / Then)..."></textarea>
+    <button type="submit">+ Add Requirement</button>
+  </form>
+  {% endif %}
+
+  <!-- Filter Requirements (FR-07) -->
+  <form method="GET" action="/projects/{{ project.id }}" class="row-inline" style="margin-bottom:14px;">
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="Search code, title, or acceptance criteria...">
+    <select name="epic_id" style="max-width:180px;">
+      <option value="">All Epics</option>
+      {% for e in epics %}<option value="{{ e.id }}" {% if filters.epic_id == e.id|string %}selected{% endif %}>{{ e.title }}</option>{% endfor %}
+    </select>
+    <select name="priority" style="max-width:140px;">
+      <option value="">All Priorities</option>
+      {% for pr in priorities %}<option value="{{ pr }}" {% if filters.priority == pr %}selected{% endif %}>{{ pr }}</option>{% endfor %}
+    </select>
+    <select name="status" style="max-width:170px;">
+      <option value="">All Derived Statuses</option>
+      <option value="waiting_for_tests" {% if filters.status=='waiting_for_tests' %}selected{% endif %}>Waiting for Tests</option>
+      <option value="failed" {% if filters.status=='failed' %}selected{% endif %}>Failed</option>
+      <option value="verified" {% if filters.status=='verified' %}selected{% endif %}>Verified</option>
+    </select>
+    <button type="submit" class="btn-ghost">Filter</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>Code</th><th>Requirement &amp; Epic</th><th>Priority</th><th>Linked Tests</th><th>Derived Status</th></tr>
+    </thead>
+    <tbody>
+      {% for r in requirements %}
+      <tr>
+        <td><a href="/requirements/{{ r.id }}"><strong>{{ r.code }}</strong></a></td>
+        <td>
+          <a href="/requirements/{{ r.id }}">{{ r.title }}</a>
+          <div class="muted">Epic: {{ r.epic_title }}</div>
+        </td>
+        <td><span class="badge b-{{ r.priority }}">{{ r.priority }}</span></td>
+        <td>{{ r.test_count }} test(s)</td>
+        <td><span class="badge b-{{ r.derived_status }}">{{ r.derived_status.replace('_', ' ') }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No matching requirements.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

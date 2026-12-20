@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ sprint.name }} Board — TrackFlow{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">Projects</a> / <a href="/projects/{{ sprint.project_id }}">{{ sprint.project_code }}</a> / {{ sprint.name }}
+</div>
+
+<div class="card">
+  <div class="row-inline" style="justify-content:space-between;">
+    <div>
+      <h1>{{ sprint.name }} <span class="badge b-{{ sprint.state }}">{{ sprint.state }}</span></h1>
+      <div class="muted">{{ sprint.goal or "No sprint goal set." }}</div>
+    </div>
+    {% if user.role == 'pm' %}
+    <form method="POST" action="/sprints/{{ sprint.id }}/state" class="row-inline">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+      <select name="state" style="max-width:150px;">
+        {% for st in states %}<option value="{{ st }}" {% if sprint.state == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn-sm">Update State</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Total Requirements</div><div class="value">{{ summary.total }}</div></div>
+  <div class="stat"><div class="label">Waiting for Tests</div><div class="value" style="color:var(--amber-fg);">{{ summary.waiting }}</div></div>
+  <div class="stat"><div class="label">Failed</div><div class="value" style="color:var(--red-fg);">{{ summary.failed }}</div></div>
+  <div class="stat"><div class="label">Verified</div><div class="value" style="color:var(--green-fg);">{{ summary.verified }} ({{ summary.progress_pct }}%)</div></div>
+</div>
+
+{% if user.role == 'pm' and available_reqs %}
+<div class="card">
+  <form method="POST" action="/sprints/{{ sprint.id }}/requirements/add" class="row-inline">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+    <select name="requirement_id" required>
+      {% for r in available_reqs %}
+        <option value="{{ r.id }}">{{ r.code }} — {{ r.title }} ({{ r.epic_title }})</option>
+      {% endfor %}
+    </select>
+    <button type="submit">+ Add Requirement to Sprint</button>
+  </form>
+</div>
+{% endif %}
+
+<!-- Live Sprint Board (FR-22) -->
+<div class="grid-3">
+  {% for col_key, col_title in [('waiting_for_tests', 'Waiting for Tests'), ('failed', 'Failed'), ('verified', 'Verified')] %}
+  <div class="board-col">
+    <h3 style="margin-bottom:12px;">
+      <span class="badge b-{{ col_key }}">{{ col_title }}</span> ({{ columns[col_key]|length }})
+    </h3>
+    {% for r in columns[col_key] %}
+    <div class="board-item">
+      <div class="row-inline" style="justify-content:space-between;">
+        <a href="/requirements/{{ r.id }}"><strong>{{ r.code }}</strong></a>
+        <span class="badge b-{{ r.priority }}">{{ r.priority }}</span>
+      </div>
+      <div style="margin:6px 0;">{{ r.title }}</div>
+      <div class="muted" style="margin-bottom:8px;">{{ r.test_count }} linked test(s)</div>
+      {% for tc in r.test_cases %}
+        <div class="muted" style="margin-bottom:4px;">
+          &bull; <a href="/test-cases/{{ tc.id }}">{{ tc.title }}</a>
+          <span class="badge b-{{ tc.latest_status }}">{{ tc.latest_status.replace('_', ' ') }}</span>
+        </div>
+      {% endfor %}
+      {% if user.role == 'pm' %}
+      <form method="POST" action="/sprints/{{ sprint.id }}/requirements/{{ r.id }}/remove" style="margin-top:8px;">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf }}">
+        <button type="submit" class="btn-ghost btn-sm">Remove from Sprint</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="muted">No requirements in this column.</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h2>Recent Sprint Execution History</h2>
+  <table>
+    <thead><tr><th>Run</th><th>Requirement</th><th>Test Case</th><th>QA</th><th>Result</th><th>Time</th></tr></thead>
+    <tbody>
+      {% for run in recent_runs %}
+      <tr>
+        <td><a href="/runs/{{ run.id }}">#{{ run.id }}</a></td>
+        <td>{{ run.req_code }}</td>
+        <td>{{ run.tc_title }}</td>
+        <td>{{ run.executor_name }}</td>
+        <td><span class="badge b-{{ run.derived_status }}">{{ run.derived_status.replace('_', ' ') }}</span></td>
+        <td class="muted">{{ run.executed_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No test runs recorded for this sprint yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
