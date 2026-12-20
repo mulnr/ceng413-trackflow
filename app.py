@@ -38,7 +38,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 TEAM_MEMBERS = [
     {"name": "Ahmad Alrifai", "student_id": "220218312"},
     {"name": "Shukri Gamal", "student_id": "210218355"},
-    {"name": "Moustafa Leila", "student_id": "210218353"},
+    {"name": "Moustafa Leila", "student_id": "220218353"},
     {"name": "Feras Abu Alhasan", "student_id": "210218384"},
 ]
 
